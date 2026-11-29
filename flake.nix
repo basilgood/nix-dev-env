@@ -10,6 +10,7 @@
   };
   outputs =
     {
+      self,
       devshell,
       nixpkgs,
       ...
@@ -110,6 +111,12 @@
           name = "autofollowi";
           text = "exec nix run github:fzakaria/nix-auto-follow -- -i flake.lock \"$@\"";
         };
+      };
+      checks.${system} = {
+        devshell-default = self.devShells.${system}.default;
+        devshell-web = self.devShells.${system}.web;
+        devshell-nvim = self.devShells.${system}.nvim;
+        devshell-rust = self.devShells.${system}.rust;
       };
     };
 }
