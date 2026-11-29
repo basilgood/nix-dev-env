@@ -50,7 +50,7 @@
             actionlint
             actions-languageserver
             yamllint
-            hadolint
+            haskell.packages.ghc910.hadolint
             dockerfmt
             libxml2
             shfmt
