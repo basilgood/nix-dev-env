@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,15 +16,41 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Install Nix
         uses: cachix/install-nix-action@v32
         with:
           nix_path: nixpkgs=channel:nixos-unstable
 
+      - name: Restore Nix build cache
+        uses: DeterminateSystems/magic-nix-cache-action@v15
+        with:
+          use-flakehub: false
+          use-gha-cache: true
+
+      - name: Detect flake changes
+        id: chg
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          changed=false
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            changed=true
+          elif files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" 2>/dev/null); then
+            if printf '%s\n' "$files" | grep -qE '^flake\.(nix|lock)$|^\.github/workflows/ci\.yml$'; then
+              changed=true
+            fi
+          else
+            changed=true
+          fi
+          echo "flake=$changed" >> "$GITHUB_OUTPUT"
+
       - name: Evaluate flake (schema)
         run: nix flake check --no-build
 
       - name: Build checks
-        run: nix run github:Mic92/nix-fast-build -- --skip-cached --no-fold
+        if: steps.chg.outputs.flake == 'true'
+        run: nix run github:Mic92/nix-fast-build/2.1.0 -- --skip-cached --no-fold
