@@ -19,5 +19,8 @@ jobs:
         with:
           nix_path: nixpkgs=channel:nixos-unstable
 
-      - name: Build flake checks
-        run: nix flake check --print-build-logs
+      - name: Evaluate flake (schema)
+        run: nix flake check --no-build
+
+      - name: Build checks
+        run: nix run github:Mic92/nix-fast-build -- --skip-cached --no-fold
