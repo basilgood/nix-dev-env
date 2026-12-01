@@ -21,6 +21,25 @@
         inherit system;
         overlays = [ devshell.overlays.default ];
       };
+
+      caEnv = [
+        {
+          name = "SSL_CERT_FILE";
+          eval = "$HOME/.local/share/mkcert/trust-bundle.pem";
+        }
+        {
+          name = "CURL_CA_BUNDLE";
+          eval = "$HOME/.local/share/mkcert/trust-bundle.pem";
+        }
+        {
+          name = "GIT_SSL_CAINFO";
+          eval = "$HOME/.local/share/mkcert/trust-bundle.pem";
+        }
+        {
+          name = "NIX_SSL_CERT_FILE";
+          eval = "$HOME/.local/share/mkcert/trust-bundle.pem";
+        }
+      ];
     in
     {
       devShells.${system} = {
@@ -35,7 +54,8 @@
               name = "DEVSHELL_NO_MOTD";
               value = 1;
             }
-          ];
+          ]
+          ++ caEnv;
         };
         web = pkgs.devshell.mkShell {
           packages = with pkgs; [
@@ -57,6 +77,9 @@
             shellcheck
             azure-storage-azcopy
             python3
+            mkcert
+            nss.tools
+            pnpm
           ];
           env = [
             {
@@ -71,7 +94,8 @@
               name = "PATH";
               eval = "$PATH:node_modules/.bin";
             }
-          ];
+          ]
+          ++ caEnv;
         };
         nvim = pkgs.devshell.mkShell {
           packages = with pkgs; [
@@ -87,7 +111,8 @@
               name = "DEVSHELL_NO_MOTD";
               value = 1;
             }
-          ];
+          ]
+          ++ caEnv;
         };
         rust = pkgs.devshell.mkShell {
           name = "rust";
@@ -98,7 +123,8 @@
               name = "RUST_BACKTRACE";
               value = "1";
             }
-          ];
+          ]
+          ++ caEnv;
         };
       };
       packages.${system} = {
